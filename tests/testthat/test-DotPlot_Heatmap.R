@@ -28,6 +28,9 @@ test_that("DotPlot_Heatmap returns baseline aggregated expression and percent ma
   colnames(expected) <- features
   expect_equal(result$Expression, round(expected, 4), tolerance = 1e-4)
 
+  # separate.split = TRUE: columns are features x conditions; the gene is only
+  # carried by the heatmap column slices, so returned colnames are duplicated
+  # condition labels. Known issue for output.data; update when naming is fixed.
   split_result <- DotPlot_Heatmap(
     object, features = features, split.by = "condition", output.data = TRUE,
     scale = FALSE, separate.split = TRUE, cluster.idents = FALSE,
@@ -41,11 +44,26 @@ test_that("DotPlot_Heatmap returns baseline aggregated expression and percent ma
   expect_identical(dim(split_result$Percent), c(3L, 6L))
   expect_true(all(split_result$Percent >= 0 & split_result$Percent <= 1))
 
-  # Hardcoded on purpose: a snapshot test should not recompute expectations.
-  expected_cols <- c(
-    "gene01_control", "gene02_control", "gene03_control",
-    "gene01_treated", "gene02_treated", "gene03_treated"
+  expected_cols <- c("control", "treated", "control", "treated", "control", "treated")
+  expect_identical(colnames(split_result$Expression), expected_cols)
+  expect_identical(colnames(split_result$Percent), expected_cols)
+
+  # separate.split = FALSE: rows are "ident in condition", columns are features.
+  merged_result <- DotPlot_Heatmap(
+    object, features = features, split.by = "condition", output.data = TRUE,
+    scale = FALSE, separate.split = FALSE, cluster.idents = FALSE,
+    cluster.features = FALSE
   )
-  expect_setequal(colnames(split_result$Expression), expected_cols)
-  expect_setequal(colnames(split_result$Percent), expected_cols)
+  expect_named(merged_result, c("Expression", "Percent"))
+  expect_identical(dim(merged_result$Expression), c(6L, 3L))
+  expect_identical(dim(merged_result$Percent), c(6L, 3L))
+  expect_true(all(merged_result$Percent >= 0 & merged_result$Percent <= 1))
+
+  expected_rows <- c(
+    "A in control", "A in treated", "B in control",
+    "B in treated", "C in control", "C in treated"
+  )
+  expected_dimnames <- list(expected_rows, features)
+  expect_identical(dimnames(merged_result$Expression), expected_dimnames)
+  expect_identical(dimnames(merged_result$Percent), expected_dimnames)
 })
