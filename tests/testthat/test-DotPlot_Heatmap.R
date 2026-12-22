@@ -41,11 +41,11 @@ test_that("DotPlot_Heatmap returns baseline aggregated expression and percent ma
   expect_identical(dim(split_result$Percent), c(3L, 6L))
   expect_true(all(split_result$Percent >= 0 & split_result$Percent <= 1))
 
-  conditions <- levels(object$condition)
-  expected_cols <- paste(
-    rep(features, times = length(conditions)),
-    rep(conditions, each = length(features)),
-    sep = "_"
+  # Hardcoded on purpose: a snapshot test should not recompute expectations.
+  expected_cols <- c(
+    "gene01_control", "gene02_control", "gene03_control",
+    "gene01_treated", "gene02_treated", "gene03_treated"
   )
   expect_setequal(colnames(split_result$Expression), expected_cols)
+  expect_setequal(colnames(split_result$Percent), expected_cols)
 })
