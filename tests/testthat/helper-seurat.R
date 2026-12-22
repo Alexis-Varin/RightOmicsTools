@@ -6,6 +6,7 @@ make_baseline_seurat <- function() {
     ncol = 60L,
     dimnames = list(sprintf("gene%02d", seq_len(20L)), sprintf("cell%02d", seq_len(60L)))
   )
+  counts <- methods::as(counts, "dgCMatrix")
   object <- Seurat::CreateSeuratObject(counts = counts)
   metadata <- data.frame(
     cluster = factor(rep(c("A", "B", "C"), each = 20L), levels = c("A", "B", "C")),
