@@ -40,6 +40,12 @@ test_that("DotPlot_Heatmap returns baseline aggregated expression and percent ma
   expect_identical(dim(split_result$Expression), c(3L, 6L))
   expect_identical(dim(split_result$Percent), c(3L, 6L))
   expect_true(all(split_result$Percent >= 0 & split_result$Percent <= 1))
-  expect_setequal(colnames(split_result$Expression),
-                  as.vector(outer(features, levels(object$condition), paste, sep = "_")))
+
+  conditions <- levels(object$condition)
+  expected_cols <- paste(
+    rep(features, times = length(conditions)),
+    rep(conditions, each = length(features)),
+    sep = "_"
+  )
+  expect_setequal(colnames(split_result$Expression), expected_cols)
 })
