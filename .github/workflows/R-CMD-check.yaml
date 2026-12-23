@@ -16,6 +16,10 @@ jobs:
 
     name: ${{ matrix.config.os }} (${{ matrix.config.r }})
 
+    # Temporary bh-pin: BiocParallel < 1.48.1 bundles patched Boost 1.87 headers
+    # that are incompatible with BH 1.93.0-1. BH 1.90.0-1 keeps the older API and
+    # meets the BH >= 1.90.0 requirement of newer BiocParallel versions.
+    # Remove bh-pin once these jobs install BiocParallel >= 1.48.1.
     strategy:
       fail-fast: false
       matrix:
@@ -23,8 +27,8 @@ jobs:
           - {os: macos-latest,   r: 'release'}
           - {os: windows-latest, r: 'release'}
           - {os: ubuntu-latest,   r: 'devel', http-user-agent: 'release'}
-          - {os: ubuntu-latest,   r: 'release'}
-          - {os: ubuntu-latest,   r: 'oldrel-1'}
+          - {os: ubuntu-latest,   r: 'release', bh-pin: ', BH@1.90.0-1'}
+          - {os: ubuntu-latest,   r: 'oldrel-1', bh-pin: ', BH@1.90.0-1'}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -41,11 +45,9 @@ jobs:
           http-user-agent: ${{ matrix.config.http-user-agent }}
           use-public-rspm: true
 
-      # Temporary: BiocParallel 1.44.0 bundles patched Boost 1.87 headers and
-      # does not compile against BH 1.93.0-1. Remove the BH pin once fixed upstream.
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::rcmdcheck, BH@1.87.0-1
+          extra-packages: any::rcmdcheck${{ matrix.config.bh-pin }}
           needs: check
 
       - name: Uninstall magick to avoid segfault on macOS
