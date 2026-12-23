@@ -32,11 +32,13 @@ jobs:
         with:
           use-public-rspm: true
 
-      # Temporary: BiocParallel 1.44.0 bundles patched Boost 1.87 headers and
-      # does not compile against BH 1.93.0-1. Remove the BH pin once fixed upstream.
+      # Temporary: BiocParallel < 1.48.1 bundles patched Boost 1.87 headers that
+      # are incompatible with BH 1.93.0-1. BH 1.90.0-1 keeps the older API and
+      # meets the BH >= 1.90.0 requirement of newer BiocParallel versions.
+      # Remove the BH pin once this job installs BiocParallel >= 1.48.1.
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::pkgdown, local::., BH@1.87.0-1
+          extra-packages: any::pkgdown, local::., BH@1.90.0-1
           needs: website
 
       - name: Build site
