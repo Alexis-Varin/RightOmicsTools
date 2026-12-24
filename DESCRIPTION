@@ -46,7 +46,7 @@ LazyData: true
 Suggests: 
     knitr,
     rmarkdown,
-    BiocParallel,
+    BiocParallel (>= 1.48.0),
     magick,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
