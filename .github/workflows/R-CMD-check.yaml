@@ -40,6 +40,10 @@ jobs:
           r-version: ${{ matrix.config.r }}
           http-user-agent: ${{ matrix.config.http-user-agent }}
           use-public-rspm: true
+          
+      - name: Temporary placeholder installation for BiocParallel which does not compile against BH
+        if: runner.os == 'Linux' && matrix.config.r != 'devel'
+        run: Rscript -e 'install.packages("BiocManager");BiocManager::install("BiocParallel", update = FALSE, ask = FALSE);library(BiocParallel)'
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
