@@ -23,7 +23,6 @@
 #' @import SingleCellExperiment
 #' @import slingshot
 #' @import tradeSeq
-#' @import BiocParallel
 #' @importFrom stats p.adjust
 #' @importFrom SummarizedExperiment assays
 #' @export
@@ -169,12 +168,16 @@ tradeSeqTests = function(models,
   }
 
   if (isTRUE(parallelized)) {
+    if (!requireNamespace("BiocParallel", quietly = TRUE)) {
+      stop("Package 'BiocParallel' is required when parallelized = TRUE\nYou may install it with BiocManager::install('BiocParallel')",
+           call. = FALSE)
+    }
     if (is.null(BPPARAM)) {
       warning("No BPPARAM parameter provided, using BiocParallel::SerialParam(), which is not parallelized", immediate. = TRUE)
-      BPPARAM = SerialParam()
+      BPPARAM = BiocParallel::SerialParam()
       parallelized = FALSE
     }
-    tests.list = unlist(suppressWarnings(bplapply(tests, test.fun, BPPARAM = BPPARAM)), recursive = FALSE)
+    tests.list = unlist(suppressWarnings(BiocParallel::bplapply(tests, test.fun, BPPARAM = BPPARAM)), recursive = FALSE)
   }
   else {
     tests.list = unlist(lapply(tests, test.fun), recursive = FALSE)

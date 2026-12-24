@@ -33,7 +33,6 @@ Imports:
     grDevices,
     UCell,
     msigdbr,
-    BiocParallel,
     grid,
     stats,
     ComplexHeatmap,
@@ -47,6 +46,7 @@ LazyData: true
 Suggests: 
     knitr,
     rmarkdown,
+    BiocParallel,
     magick,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3

@@ -49,9 +49,8 @@
 #'                                           BPPARAM = BPPARAM,
 #'                                           output.df = TRUE)
 #' head(pbmc3k.markers)
-#' @import Seurat
-#' @import SeuratObject
-#' @import BiocParallel
+#' @importFrom Seurat FindMarkers
+#' @importFrom SeuratObject Idents
 #' @export
 
 Find_Annotation_Markers = function(seurat_object,
@@ -71,57 +70,62 @@ Find_Annotation_Markers = function(seurat_object,
                                    output.list = FALSE,
                                    verbose = TRUE,
                                    ...) {
-
+  
   if (species != "human" & species != "mouse") {
-    stop("Currently the function only accepts either 'human' or 'mouse' as species")
+    stop("Currently the function only accepts either 'human' or 'mouse' as species", .call = FALSE)
   }
-
+  
   if (species == "human") {
-    to.remove = RightOmicsTools::ncRNA_human
+    to.remove = ncRNA_human
   }
   if (species == "mouse") {
-    to.remove = RightOmicsTools::ncRNA_mouse
+    to.remove = ncRNA_mouse
   }
-
+  
   if (isTRUE(parallelized)) {
+    if (!requireNamespace("BiocParallel", quietly = TRUE)) {
+      stop("Package 'BiocParallel' is required when parallelized = TRUE\nYou may install it with BiocManager::install('BiocParallel')",
+           call. = FALSE)
+    }
     if (is.null(BPPARAM)) {
-      warning("No BPPARAM parameter provided, using BiocParallel::SerialParam(), which is not parallelized", immediate. = TRUE)
-      BPPARAM = SerialParam()
+      warning("No BPPARAM parameter provided, using BiocParallel::SerialParam(), which is not parallelized",
+              call. = FALSE, immediate. = TRUE)
+      BPPARAM = BiocParallel::SerialParam()
       parallelized = FALSE
     }
     if (is.null(ident.1) & is.null(ident.2)) {
       all.markers2 = list()
       idents = levels(Idents(seurat_object))
-      all.markers2 = suppressWarnings(bplapply(idents, function(ident) {
+      all.markers2 = suppressWarnings(BiocParallel::bplapply(idents, function(ident) {
         if (isTRUE(verbose)) {
           cat("Finding markers for cluster ",ident," against all other clusters",ifelse(isFALSE(parallelized),"\n",""),sep="")
         }
         FindMarkers(object = seurat_object, ident.1 = ident, min.pct = min.pct, ...)
       }, BPPARAM = BPPARAM))
     }
-
+    
     if (is.null(ident.1) & !is.null(ident.2)) {
       all.markers2 = list()
       idents = levels(Idents(seurat_object))
-      all.markers2 = suppressWarnings(bplapply(idents, function(ident) {
+      all.markers2 = suppressWarnings(BiocParallel::bplapply(idents, function(ident) {
         if (isTRUE(verbose)) {
           cat("Finding markers for cluster ",ident," against cluster ",ident.2,ifelse(isFALSE(parallelized),"\n",""),sep="")
         }
         FindMarkers(object = seurat_object, ident.1 = ident, ident.2 = ident.2, min.pct = min.pct, ...)
       }, BPPARAM = BPPARAM))
     }
-
+    
     if (is.null(ident.2) & !is.null(ident.1)) {
       all.markers2 = list()
       idents = levels(Idents(seurat_object))
-      all.markers2 = suppressWarnings(bplapply(idents, function(ident) {
+      all.markers2 = suppressWarnings(BiocParallel::bplapply(idents, function(ident) {
         if (isTRUE(verbose)) {
           cat("Finding markers for cluster ",ident.1," against cluster ",ident,ifelse(isFALSE(parallelized),"\n",""),sep="")
         }
         FindMarkers(object = seurat_object, ident.1 = ident.1, ident.2 = ident, min.pct = min.pct, ...)
       }, BPPARAM = BPPARAM))
     }
-
+    
     if (!is.null(ident.2) & !is.null(ident.1)) {
       all.markers2 = list()
       idents = levels(Idents(seurat_object))
@@ -131,7 +135,7 @@ Find_Annotation_Markers = function(seurat_object,
       all.markers2[[1]] = FindMarkers(object = seurat_object, ident.1 = ident.1, ident.2 = ident.2, min.pct = min.pct, ...)
     }
   }
-
+  
   else {
     if (is.null(ident.1) & is.null(ident.2)) {
       all.markers2 = list()
@@ -143,7 +147,7 @@ Find_Annotation_Markers = function(seurat_object,
         FindMarkers(object = seurat_object, ident.1 = ident, min.pct = min.pct, ...)
       })
     }
-
+    
     if (is.null(ident.1) & !is.null(ident.2)) {
       all.markers2 = list()
       idents = levels(Idents(seurat_object))
@@ -154,7 +158,7 @@ Find_Annotation_Markers = function(seurat_object,
         FindMarkers(object = seurat_object, ident.1 = ident, ident.2 = ident.2, min.pct = min.pct, ...)
       })
     }
-
+    
     if (is.null(ident.2) & !is.null(ident.1)) {
       all.markers2 = list()
       idents = levels(Idents(seurat_object))
@@ -165,7 +169,7 @@ Find_Annotation_Markers = function(seurat_object,
         FindMarkers(object = seurat_object, ident.1 = ident.1, ident.2 = ident, min.pct = min.pct, ...)
       })
     }
-
+    
     if (!is.null(ident.2) & !is.null(ident.1)) {
       all.markers2 = list()
       idents = levels(Idents(seurat_object))
@@ -175,7 +179,7 @@ Find_Annotation_Markers = function(seurat_object,
       all.markers2[[1]] = FindMarkers(object = seurat_object, ident.1 = ident.1, ident.2 = ident.2, min.pct = min.pct, ...)
     }
   }
-
+  
   all.markers = top.markers.df = data.frame()
   for (i in 1:length(all.markers2)) {
     if (length(all.markers2) > 1) {
@@ -189,7 +193,7 @@ Find_Annotation_Markers = function(seurat_object,
     tmp21 = all.markers2[[i]][all.markers2[[i]]$avg_log2FC < 0 & all.markers2[[i]]$p_val_adj >= 0.05, , drop = FALSE]
     tmp2 = tmp2[order(-tmp2$avg_log2FC), ]
     all.markers2[[i]] = rbind(tmp1,tmp11,tmp21,tmp2)
-
+    
     if (isTRUE(filter.ncRNA)) {
       all.markers2[[i]] = all.markers2[[i]][!all.markers2[[i]]$feature %in% to.remove, , drop = FALSE]
       if (species == "human") {
@@ -199,7 +203,7 @@ Find_Annotation_Markers = function(seurat_object,
         all.markers2[[i]] = all.markers2[[i]][!grepl(pattern = "^Gm[0-9]|Rik", x = all.markers2[[i]]$feature), , drop = FALSE]
       }
     }
-
+    
     if (isTRUE(filter.mito)) {
       if (species == "human") {
         all.markers2[[i]] = all.markers2[[i]][!grepl(pattern = "^MT-", x = all.markers2[[i]]$feature), , drop = FALSE]
@@ -208,7 +212,7 @@ Find_Annotation_Markers = function(seurat_object,
         all.markers2[[i]] = all.markers2[[i]][!grepl(pattern = "^mt-", x = all.markers2[[i]]$feature), , drop = FALSE]
       }
     }
-
+    
     if (isTRUE(filter.ribo)) {
       if (species == "human") {
         all.markers2[[i]] = all.markers2[[i]][!grepl(pattern = "^RP[SL]", x = all.markers2[[i]]$feature), , drop = FALSE]
@@ -217,9 +221,9 @@ Find_Annotation_Markers = function(seurat_object,
         all.markers2[[i]] = all.markers2[[i]][!grepl(pattern = "^Rp[sl]", x = all.markers2[[i]]$feature), , drop = FALSE]
       }
     }
-
+    
     all.markers = rbind(all.markers, all.markers2[[i]])
-
+    
     if (!is.infinite(top.markers)) {
       if (isFALSE(unique.markers)) {
         select.top.markers = all.markers2[[i]]
@@ -231,7 +235,7 @@ Find_Annotation_Markers = function(seurat_object,
       all.markers2[[i]] = select.top.markers[1:top.markers, , drop = FALSE]
     }
   }
-
+  
   if (isTRUE(output.df) & isTRUE(output.list)) {
     if (!is.infinite(top.markers)) {
       final.list = list("data.frame" = top.markers.df, "list" = all.markers2)
