@@ -41,8 +41,8 @@ jobs:
           use-public-rspm: true
           
       # BiocParallel < 1.48 does not compile against BH 1.93
-      - name: Use Bioconductor 3.24
-        if: matrix.config.r == '4.6.2'
+      - name: Use Bioconductor 3.24 # TODO: delete when R 4.7 becomes "release" (~April 2027), or once pak uses Bioc 3.24 by default for R 4.6
+        if: runner.os == 'Linux' && matrix.config.r == 'release'
         run: echo "R_BIOC_VERSION=3.24" >> "$GITHUB_ENV"
 
       - uses: r-lib/actions/setup-r-dependencies@v2

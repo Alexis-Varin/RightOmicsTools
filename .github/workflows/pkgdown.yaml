@@ -21,7 +21,7 @@ jobs:
       group: pkgdown-${{ github.event_name != 'pull_request' || github.run_id }}
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
-      R_BIOC_VERSION: "3.24" # temporary placeholder
+      R_BIOC_VERSION: "3.24" # TODO: delete when R 4.7 becomes "release" (~April 2027), or once pak uses Bioc 3.24 by default for R 4.6
     permissions:
       contents: write
     steps:
