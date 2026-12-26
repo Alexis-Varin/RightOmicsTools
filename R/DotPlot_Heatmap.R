@@ -221,125 +221,35 @@ DotPlot_Heatmap = function(seurat_object,
 
   custom.colors = Right_Palette()
 
-  if (isFALSE(any(Seurat::Assays(seurat_object) %in% assay))) {
-    message("Assay '",assay,"' was not found in the Seurat object, using 'RNA' instead")
-    assay = "RNA"
-  }
-
-  if (isFALSE(any(Layers(seurat_object[[assay]]) %in% layer))) {
-    if (isTRUE(any(Layers(seurat_object[[assay]]) %in% "data"))) {
-      message("Layer '",layer,"' was not found in the Seurat object's '",assay,"' assay, using 'data' instead")
-      layer = "data"
-    }
-    else {
-      message("Layer '",layer,"' was not found in the Seurat object's '",assay,"' assay, using 'counts' instead")
-      layer = "counts"
-    }
-  }
-
-  if (is.character(group.by)) {
-    Idents(seurat_object) = group.by
-  }
-
-  ident.1 = levels(Idents(seurat_object))
-
-  if (is.character(idents)) {
-    ident.1 = ident.1[ident.1 %in% idents]
-    if (length(ident.1) == 0) {
-      stop("None of the identities supplied to idents were found", call. = FALSE)
-    }
-    if (length(ident.1) < length(idents)) {
-      message("The following identities supplied to idents were not found:\n", paste0(setdiff(idents, ident.1), collapse = ", "))
-    }
-  }
-  if (is.character(order.idents) | is.numeric(order.idents)) {
-    if (length(order.idents) == length(ident.1)) {
-      if (is.character(order.idents)) {
-        ident.1 = ident.1[order(match(ident.1, order.idents))]
-      }
-      else {
-        ident.1 = ident.1[order.idents]
-      }
-    }
-    else {
-      if (length(order.idents) == 1 & any(order.idents == "reverse")) {
-        ident.1 = rev(ident.1)
-      }
-      else {
-        stop("order.idents needs to be 'reverse' or a character/numeric vector of same length as the number of identities", call. = FALSE)
-      }
-    }
-  }
-  if (length(ident.1) == 1 & is.null(split.by)) {
-    stop("Only one identity in the active.ident identity, cannot compare features expression", call. = FALSE)
-  }
-
-  if (is.character(split.by)) {
-    vars = c("ident", split.by, features)
-  }
-  else {
-    vars = c("ident", features)
-  }
-  DefaultAssay(seurat_object) = assay
-  data = suppressWarnings(FetchData(object = seurat_object, vars = vars, layer = layer))
-  features.removed = setdiff(features, colnames(data))
-  if (is.character(split.by)) {
-    if (!split.by %in% colnames(data)) {
-      message("The split.by identity was not found in the meta.data slot, data will not be split")
-      split.by = NULL
-      ident.3 = ident.1
-    }
-    else {
-      Idents(seurat_object) = split.by
-      ident.2 = levels(Idents(seurat_object))
-      if (is.character(split.idents)) {
-        ident.2 = ident.2[ident.2 %in% split.idents]
-        if (length(ident.2) == 0) {
-          stop("None of the identities supplied to split.idents were found", call. = FALSE)
-        }
-        if (length(ident.2) < length(split.idents)) {
-          message("The following identities supplied to split.idents were not found:\n", paste0(setdiff(split.idents, ident.2), collapse = ", "))
-        }
-      }
-      if (is.character(order.split) | is.numeric(order.split)) {
-        if (length(order.split) == length(ident.2)) {
-          if (is.character(order.split)) {
-            ident.2 = ident.2[order(match(ident.2, order.split))]
-          }
-          else {
-            ident.2 = ident.2[order.split]
-          }
-        }
-        else {
-          if (length(order.split) == 1 & any(order.split == "reverse")) {
-            ident.2 = rev(ident.2)
-          }
-          else {
-            stop("order.split needs to be 'reverse' or a character/numeric vector of same length as the number of identities", call. = FALSE)
-          }
-        }
-      }
-      ident.3 = NULL
-      for (i in ident.1) {
-        for (j in ident.2) {
-          ident.3 = c(ident.3, paste(i, "in", j))
-        }
-      }
-    }
-    if (length(ident.3) == 1) {
-      stop("Only one identity in the active.ident and split.by identities, cannot compare features expression", call. = FALSE)
-    }
-  }
-  else {
-    ident.3 = ident.1
-    ident.2 = "none"
-  }
-  if (is.character(split.by)) {
-    data$ident = paste(data$ident, "in", data[ , 2])
-    data[ , 2] = NULL
-  }
-  if (ncol(data) == 1) {
+  extracted = extract_expr(seurat_object,
+                           assay = assay,
+                           layer = layer,
+                           features = features,
+                           group.by = group.by,
+                           split.by = split.by,
+                           split.idents = split.idents,
+                           order.idents = order.idents,
+                           order.split = order.split,
+                           idents = idents)
+  assay = extracted$assay
+  layer = extracted$layer
+  split.by = extracted$split.by
+  ident.1 = extracted$ident.1
+  ident.2 = extracted$ident.2
+  ident.3 = extracted$ident.3
+  features.removed = extracted$features.removed
+  if (nrow(extracted$expr) == 0) {
     stop("None of the features were found", call. = FALSE)
+  }
+  data = cbind(ident = extracted$meta$group, as.data.frame(t(extracted$expr)))
+
+  # annotation.vars are fetched from seurat_object further down
+  DefaultAssay(seurat_object) = assay
+  if (is.character(split.by)) {
+    Idents(seurat_object) = split.by
+  }
+  else if (is.character(group.by)) {
+    Idents(seurat_object) = group.by
   }
   data$ident = as.character(data$ident)
   if (sum(is.na(data$ident)) > 0) {
